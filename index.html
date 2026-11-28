@@ -28,10 +28,6 @@
   --acc2:#b55cff;
   --live:#00f59b;
   --warn:#ffb703;
-  --c-w:#ff3366;
-  --c-l:#ff8c00;
-  --c-c:#00f59b;
-  --c-lek:#b55cff;
   --c-p:#ffe600;
   --c-o:#8a94a6;
 }
@@ -49,10 +45,6 @@
   --acc2:#7c3aed;
   --live:#059669;
   --warn:#d97706;
-  --c-w:#e11d48;
-  --c-l:#ea580c;
-  --c-c:#059669;
-  --c-lek:#7c3aed;
   --c-p:#ca8a04;
   --c-o:#475569;
 }
@@ -214,7 +206,6 @@ main{max-width:700px;margin:0 auto;padding:16px 16px 64px;transition:max-width .
 }
 .none.past{opacity:.4}
 
-/* Wyraźna przerwa w neutralnej platynie */
 .gap{
   display:flex;align-items:center;gap:12px;
   margin:14px 2px;font-size:12.5px;font-weight:700;color:var(--ink);
@@ -234,7 +225,6 @@ main{max-width:700px;margin:0 auto;padding:16px 16px 64px;transition:max-width .
 }
 .gap.past{opacity:.4}
 
-/* Karty zajęć z ostrymi kolorami (zero niebieskiego) */
 .ev{
   position:relative;overflow:hidden;cursor:pointer;
   display:flex;gap:14px;align-items:stretch;
@@ -311,7 +301,6 @@ main{max-width:700px;margin:0 auto;padding:16px 16px 64px;transition:max-width .
   border:1px solid color-mix(in srgb,var(--warn) 48%,transparent);
 }
 
-/* Linia postępu trwających zajęć */
 .prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--line)}
 .prog span{
   display:block;height:100%;
@@ -368,7 +357,7 @@ main{max-width:700px;margin:0 auto;padding:16px 16px 64px;transition:max-width .
 }
 
 .legend{
-  display:flex;flex-wrap:wrap;gap:14px;justify-content:center;
+  display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:center;
   margin-top:28px;padding:12px 16px;
   background:var(--surf);border:1px solid var(--line);border-radius:14px;
   font-size:12px;font-weight:600;color:var(--mut);box-shadow:var(--shine);
@@ -491,7 +480,8 @@ main{max-width:700px;margin:0 auto;padding:16px 16px 64px;transition:max-width .
 var $=function(i){return document.getElementById(i)};
 var DAYS=["Niedziela","Poniedziałek","Wtorek","Środa","Czwartek","Piątek","Sobota"];
 var DSHORT=["ND","PN","WT","ŚR","CZ","PT","SB"];
-var events=[],calName="plan",choices={},sel={},notes={},off=0,minD,maxD,editKey="";
+var PALETTE=["#ff3366","#00f59b","#ff8c00","#b55cff","#ffe600","#ff2e93","#00e5c3","#a3ff00","#ff5e57","#c77dff","#ffb703","#2ed573"];
+var events=[],calName="plan",choices={},sel={},notes={},subColors={},off=0,minD,maxD,editKey="";
 var viewMode=localStorage.getItem("plan:view")||"list";
 
 (function(){
@@ -548,16 +538,14 @@ function fromJson(j,offline){
   });
   out.sort(function(a,b){return a.s-b.s});return out;
 }
-function typeColor(grp){
- var PALETTE=["#ff3366","#00f59b","#ff8c00","#b55cff","#ffe600","#ff2e93","#00e5c3","#a3ff00","#ff5e57","#c77dff","#ffb703","#2ed573"];
-var subColors={};
+
 function buildSubColors(){
   subColors={};
   var subs=[...new Set(events.map(function(e){return e.sub}))].sort(function(a,b){return a.localeCompare(b,"pl")});
   subs.forEach(function(s,i){subColors[s]=PALETTE[i%PALETTE.length]});
 }
 function subColor(sub){return subColors[sub]||"var(--c-o)"}
-}
+
 function isLang(e){return /^j[ęe]zyk\b/i.test(e.sub)||/^lek/i.test((e.grp||"").trim())}
 function langVal(e,g){return e.sub.replace(/^j[ęe]zyk\s+/i,"")+(g?" ("+g+")":"")}
 function buildChoices(){
@@ -578,6 +566,7 @@ function buildChoices(){
     if(k==="__LANG__"||n.length>1)choices[k]={sub:o[k].sub,pre:o[k].pre,g:n.sort(function(a,b){return a.localeCompare(b,"pl",{numeric:true})})};
   });
 }
+
 function load(){
   try{
     var gParam=new URLSearchParams(location.search).get("g");
@@ -967,11 +956,11 @@ function render(reset){
   }
 
   var lg=el("div","legend");
-var visSubs=[...new Set(events.filter(vis).map(function(e){return e.sub}))].sort(function(a,b){return a.localeCompare(b,"pl")});
-visSubs.forEach(function(sub){
-  var s=el("span",""),dot=document.createElement("i");dot.style.background=subColor(sub);
-  s.appendChild(dot);s.appendChild(document.createTextNode(sub));lg.appendChild(s);
-});
+  var visSubs=[...new Set(events.filter(vis).map(function(e){return e.sub}))].sort(function(a,b){return a.localeCompare(b,"pl")});
+  visSubs.forEach(function(sub){
+    var s=el("span",""),dot=document.createElement("i");dot.style.background=subColor(sub);
+    s.appendChild(dot);s.appendChild(document.createTextNode(sub));lg.appendChild(s);
+  });
   a.appendChild(lg);
   a.appendChild(el("div","hint","Kliknij zajęcia, aby dodać notatkę · Skróty: ← → (tydzień), T (dziś), V (widok), / (szukaj)"));
 }
