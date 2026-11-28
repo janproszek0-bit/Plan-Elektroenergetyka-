@@ -549,13 +549,14 @@ function fromJson(j,offline){
   out.sort(function(a,b){return a.s-b.s});return out;
 }
 function typeColor(grp){
-  var g=(grp||"").trim().toUpperCase();
-  if(/^LEK/.test(g))return "var(--c-lek)";
-  if(/^W/.test(g))return "var(--c-w)";
-  if(/^L/.test(g))return "var(--c-l)";
-  if(/^[CĆ]/.test(g))return "var(--c-c)";
-  if(/^[PS]/.test(g))return "var(--c-p)";
-  return "var(--c-o)";
+ var PALETTE=["#ff3366","#00f59b","#ff8c00","#b55cff","#ffe600","#ff2e93","#00e5c3","#a3ff00","#ff5e57","#c77dff","#ffb703","#2ed573"];
+var subColors={};
+function buildSubColors(){
+  subColors={};
+  var subs=[...new Set(events.map(function(e){return e.sub}))].sort(function(a,b){return a.localeCompare(b,"pl")});
+  subs.forEach(function(s,i){subColors[s]=PALETTE[i%PALETTE.length]});
+}
+function subColor(sub){return subColors[sub]||"var(--c-o)"}
 }
 function isLang(e){return /^j[ęe]zyk\b/i.test(e.sub)||/^lek/i.test((e.grp||"").trim())}
 function langVal(e,g){return e.sub.replace(/^j[ęe]zyk\s+/i,"")+(g?" ("+g+")":"")}
@@ -746,7 +747,7 @@ function buildHero(now){
 
   var box=el("div","hero anim"+(live?" is-live":""));
   var ev=live||next;
-  box.style.setProperty("--hc",live?"var(--live)":typeColor(ev.grp));
+  box.style.setProperty("--hc",live?"var(--live)":subColor(ev.sub));
 
   var top=el("div","hero-top");
   var k=el("span","hero-kicker");k.appendChild(document.createElement("i"));
@@ -766,7 +767,7 @@ function buildHero(now){
   box.appendChild(el("div","hero-title",ev.sub));
 
   var meta=el("div","hero-meta");
-  if(ev.grp){var tg=el("span","tag",ev.grp);tg.style.setProperty("--c",typeColor(ev.grp));meta.appendChild(tg)}
+  if(ev.grp){var tg=el("span","tag",ev.grp);tg.style.setProperty("--c",subColor(ev.sub));meta.appendChild(tg)}
   if(ev.room)meta.appendChild(el("span","room mono","Sala "+ev.room));
   if(ev.who)meta.appendChild(el("span","",ev.who));
   box.appendChild(meta);
@@ -822,7 +823,7 @@ function renderGrid(a,wk,mine,now){
       var top=Math.max(0,sm-420),ht=Math.max(28,em-sm);
       var box=el("div","g-ev"+(now>e.e?" past":""));
       box.style.top=top+"px";box.style.height=ht+"px";
-      box.style.setProperty("--c",typeColor(e.grp));
+      box.style.setProperty("--c",subColor(e.sub));
       box.onclick=function(){openNote(e)};
       box.appendChild(el("b","",e.sub));
       box.appendChild(el("div","gm mono",hm(e.s)+"–"+hm(e.e)+(e.room?" · "+e.room:"")));
@@ -924,7 +925,7 @@ function render(reset){
         var isLive=now>=e.s&&now<=e.e;
         var isPast=now>e.e;
         var c=el("div","ev anim"+(isLive?" live":"")+(isPast?" past":""));
-        c.style.setProperty("--c",typeColor(e.grp));
+        c.style.setProperty("--c",subColor(e.sub));
         c.style.animationDelay=(idx*35)+"ms";
         c.onclick=function(){openNote(e)};
 
@@ -966,10 +967,11 @@ function render(reset){
   }
 
   var lg=el("div","legend");
-  [["Wykład","var(--c-w)"],["Lab","var(--c-l)"],["Ćwiczenia","var(--c-c)"],["Lektorat","var(--c-lek)"],["Projekt / Sem","var(--c-p)"]].forEach(function(x){
-    var s=el("span",""),dot=document.createElement("i");dot.style.background=x[1];
-    s.appendChild(dot);s.appendChild(document.createTextNode(x[0]));lg.appendChild(s);
-  });
+var visSubs=[...new Set(events.filter(vis).map(function(e){return e.sub}))].sort(function(a,b){return a.localeCompare(b,"pl")});
+visSubs.forEach(function(sub){
+  var s=el("span",""),dot=document.createElement("i");dot.style.background=subColor(sub);
+  s.appendChild(dot);s.appendChild(document.createTextNode(sub));lg.appendChild(s);
+});
   a.appendChild(lg);
   a.appendChild(el("div","hint","Kliknij zajęcia, aby dodać notatkę · Skróty: ← → (tydzień), T (dziś), V (widok), / (szukaj)"));
 }
@@ -978,7 +980,7 @@ function init(evs,name){
   events=evs;calName=name;if(!events.length)throw new Error("Brak zajęć w plan.json dla wybranych kierunków.");
   minD=events[0].s;maxD=events[events.length-1].s;
   $("ttl").textContent="Plan · "+calName.replace(/^.*faculty:\s*/,"");
-  buildChoices();load();render(false);
+  buildSubColors();buildChoices();load();render(false);
   setInterval(function(){if(!$("wk").hidden)render(false)},15000);
 }
 
