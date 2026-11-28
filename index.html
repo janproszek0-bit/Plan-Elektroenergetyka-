@@ -557,9 +557,25 @@ function typeColor(grp){
   if(/^[PS]/.test(g))return "var(--c-p)";
   return "var(--c-o)";
 }
+function isLang(e){return /^j[ęe]zyk\b/i.test(e.sub)||/^lek/i.test((e.grp||"").trim())}
+function langVal(e,g){return e.sub.replace(/^j[ęe]zyk\s+/i,"")+(g?" ("+g+")":"")}
 function buildChoices(){
-  var o={};events.forEach(function(e){gl(e).forEach(function(g){var k=e.sub+"|"+pre(g);(o[k]=o[k]||{sub:e.sub,pre:pre(g),g:{}}).g[g]=1})});
-  choices={};Object.keys(o).forEach(function(k){var n=Object.keys(o[k].g);if(n.length>1)choices[k]={sub:o[k].sub,pre:o[k].pre,g:n.sort(function(a,b){return a.localeCompare(b,"pl",{numeric:true})})}});
+  var o={};
+  events.forEach(function(e){
+    var L=gl(e);
+    if(isLang(e)){
+      var k="__LANG__";
+      o[k]=o[k]||{sub:"Język obcy (Lektorat)",pre:"",g:{}};
+      (L.length?L:[""]).forEach(function(g){o[k].g[langVal(e,g)]=1});
+      return;
+    }
+    L.forEach(function(g){var k=e.sub+"|"+pre(g);(o[k]=o[k]||{sub:e.sub,pre:pre(g),g:{}}).g[g]=1});
+  });
+  choices={};
+  Object.keys(o).forEach(function(k){
+    var n=Object.keys(o[k].g);
+    if(k==="__LANG__"||n.length>1)choices[k]={sub:o[k].sub,pre:o[k].pre,g:n.sort(function(a,b){return a.localeCompare(b,"pl",{numeric:true})})};
+  });
 }
 function load(){
   try{
@@ -581,7 +597,15 @@ function save(){try{localStorage.setItem("plan:"+calName,JSON.stringify(sel))}ca
 function saveNotes(){try{localStorage.setItem("plan:notes",JSON.stringify(notes))}catch(x){}}
 function noteKey(e){return e.s.toISOString()+"|"+e.sub}
 function done(){return Object.keys(choices).every(function(k){return sel[k]!==undefined})}
-function vis(e){var L=gl(e);if(!L.length)return true;return L.some(function(g){var k=e.sub+"|"+pre(g);return !choices[k]||sel[k]===g})}
+function vis(e){
+  var L=gl(e);
+  if(isLang(e)){
+    if(!choices["__LANG__"])return true;
+    return (L.length?L:[""]).some(function(g){return sel["__LANG__"]===langVal(e,g)});
+  }
+  if(!L.length)return true;
+  return L.some(function(g){var k=e.sub+"|"+pre(g);return !choices[k]||sel[k]===g});
+}
 function mon(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
 function hm(d){return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
 function ddmm(d){return ("0"+d.getDate()).slice(-2)+"."+("0"+(d.getMonth()+1)).slice(-2)}
