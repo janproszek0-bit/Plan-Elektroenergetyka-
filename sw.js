@@ -1,5 +1,5 @@
-const CACHE = "plan-ee-v8";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE = "plan-ee-v10";
+const ASSETS = ["./", "./index.html", "./manifest.json?v=10", "./icon.png?v=10"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
